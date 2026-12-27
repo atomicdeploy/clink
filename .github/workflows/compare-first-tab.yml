@@ -1,0 +1,85 @@
+name: Compare Clink builds for first Tab
+on:
+  push:
+    branches:
+      - verify/first-tab-builds
+    paths:
+      - .github/workflows/compare-first-tab.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'atomicdeploy/clink'
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: before
+            revision: 853821dd71afe3879cccb2e503be546170d90637
+          - variant: after
+            revision: b9253fff669f9a1563c31c83f71c46c332114e17
+    name: Build ${{ matrix.variant }} (${{ matrix.revision }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+
+      - name: Verify the source and Premake
+        run: |
+          if ((git rev-parse HEAD) -ne '${{ matrix.revision }}') { throw 'Incorrect checkout' }
+          git log -1 --oneline
+          $zip = Join-Path $env:RUNNER_TEMP 'premake.zip'
+          $url = 'https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-windows.zip'
+          Invoke-WebRequest $url -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '15e63506eed5dfd526b96c8e957a7feff2be6cfe70f46e353bfe4813b82e2fdc') { throw 'Premake checksum mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'premake'
+          Expand-Archive $zip $dir
+          $exe = Get-ChildItem $dir -Recurse -Filter premake5.exe | Select-Object -First 1
+          $exe.DirectoryName | Out-File -Encoding utf8 -Append $env:GITHUB_PATH
+          & $exe.FullName --version
+
+      - name: Build the Lua compilers and embed this revision's scripts
+        shell: cmd
+        run: |
+          premake5 vs2026 || exit /b 1
+          call bld.cmd /fin /x64 /t luac
+          if not exist .build\vs2026\bin\final\luac_x64.exe exit /b 1
+          call bld.cmd /fin /x86 /t luac
+          if not exist .build\vs2026\bin\final\luac_x86.exe exit /b 1
+          premake5 embed || exit /b 1
+          git diff --stat
+
+      - name: Build x64 Final with embedded Lua
+        shell: cmd
+        run: |
+          call bld.cmd /fin /x64
+          if errorlevel 1 exit /b 1
+          if not exist .build\vs2026\bin\final\clink_test_x64.exe exit /b 1
+
+      - name: Record the build and file checksums
+        run: |
+          $bin = '.build/vs2026/bin/final'
+          $dir = New-Item -ItemType Directory -Path 'artifacts'
+          foreach ($n in 'clink_x64.exe','clink_dll_x64.dll','clink_test_x64.exe','clink.lua') {
+            Copy-Item -LiteralPath (Join-Path $bin $n) -Destination $dir
+          }
+          & "$bin/clink_x64.exe" --version
+          (git rev-parse HEAD) | Set-Content artifacts/revision.txt
+          Get-ChildItem artifacts -File | Get-FileHash | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Tee-Object -FilePath checksums.txt
+          Copy-Item checksums.txt -Destination $dir
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: clink-${{ matrix.variant }}-x64
+          path: artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Clink tests
+        shell: cmd
+        run: .build\vs2026\bin\final\clink_test_x64.exe
