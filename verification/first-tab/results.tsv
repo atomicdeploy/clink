@@ -1,0 +1,19 @@
+Case	Input	Before	After	Expected
+paste-1	whoami zzp	whoami zzp-file.txt	whoami zzprobe	whoami zzprobe
+paste-2	whoami zzp	whoami zzp-file.txt	whoami zzprobe	whoami zzprobe
+paste-3	whoami zzp	whoami zzp-file.txt	whoami zzprobe	whoami zzprobe
+paste-4	whoami zzp	whoami zzp-file.txt	whoami zzprobe	whoami zzprobe
+paste-5	whoami zzp	whoami zzp-file.txt	whoami zzprobe	whoami zzprobe
+no-file	whoami zzp	whoami zzp	whoami zzprobe	whoami zzprobe
+separate	whoami zzp	whoami zzprobe	whoami zzprobe	whoami zzprobe
+suggestions-off	whoami zzp	whoami zzprobe	whoami zzprobe	whoami zzprobe
+default-strategy	whoami zzp	whoami zzp-file.txt	whoami zzprobe	whoami zzprobe
+history-only	whoami zzp	whoami zzprobe	whoami zzprobe	whoami zzprobe
+preloaded	whoami zzp	whoami zzprobe	whoami zzprobe	whoami zzprobe
+no-matcher	whoami zzp	whoami zzp-file.txt	whoami zzp-file.txt	whoami zzp-file.txt
+arduino	arduino-cli core ins	arduino-cli core ins	arduino-cli core install	arduino-cli core install
+github	gh pr list --json title,nu	gh pr list --json title,nu	gh pr list --json title,number	gh pr list --json title,number
+rclone	rclone ls sample:Bl	rclone ls sample:Bl	rclone ls sample:Blink/	rclone ls sample:Blink/
+arduino-separate	arduino-cli core ins	arduino-cli core install	arduino-cli core install	arduino-cli core install
+github-separate	gh pr list --json title,nu	gh pr list --json title,number	gh pr list --json title,number	gh pr list --json title,number
+rclone-separate	rclone ls sample:Bl	rclone ls sample:Blink/	rclone ls sample:Blink/	rclone ls sample:Blink/
