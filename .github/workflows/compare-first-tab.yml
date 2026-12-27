@@ -82,4 +82,9 @@ jobs:
 
       - name: Run Clink tests
         shell: cmd
-        run: .build\vs2026\bin\final\clink_test_x64.exe
+        run: |
+          rem Use a non-abbreviated temp path for the path expansion tests.
+          set "TEMP=%RUNNER_TEMP%"
+          set "TMP=%RUNNER_TEMP%"
+          echo Test temp directory is %TEMP%
+          .build\vs2026\bin\final\clink_test_x64.exe -o
